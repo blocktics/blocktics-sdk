@@ -1,0 +1,21 @@
+# Todo lo compilado se regenera desde src/
+/deploy/
+
+# Secretos y respaldos: nunca se versionan
+.env
+/docker/secrets/
+/docker/backups/
+
+# Gradle y Node
+.gradle/
+build/
+node_modules/
+dist/
+
+# IDE y sistema
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,16 @@
+{
+  "code": "mi-proyecto",
+  "name": "Mi Proyecto",
+  "domain": "mi-proyecto.local",
+  "locale": "es-CO",
+  "isDefault": true,
+  "homePageSlug": "inicio",
+  "theme": {
+    "primaryColor": "#2563eb",
+    "primaryDark": "#1e3a8a",
+    "primarySoft": "#dbeafe",
+    "accentColor": "#f59e0b",
+    "surfaceColor": "#f8fafc",
+    "textColor": "#0f172a"
+  }
+}

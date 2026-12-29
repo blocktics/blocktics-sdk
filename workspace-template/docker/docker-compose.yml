@@ -1,0 +1,112 @@
+# Uso, desde la raíz del proyecto:
+#   docker compose -f docker/docker-compose.yml --profile setup run --rm secrets   # una sola vez
+#   docker compose -f docker/docker-compose.yml up -d
+name: ${PROJECT_NAME:-mi-proyecto}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-blocktics}
+      POSTGRES_USER: ${POSTGRES_USER:-blocktics}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en docker/.env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-blocktics} -d ${POSTGRES_DB:-blocktics}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:8-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Documentos, imágenes y videos: SeaweedFS (Apache 2.0, compatible S3) sin puertos públicos.
+  # Credenciales: las crea el servicio secrets
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.58
+    command: server -dir=/data -ip=seaweedfs -ip.bind=0.0.0.0 -master.volumeSizeLimitMB=1024 -s3 -s3.config=/etc/seaweedfs/s3.json
+    restart: unless-stopped
+    volumes:
+      - media_s3_data:/data
+      - ./secrets/seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
+
+  app:
+    image: ${BLOCKTICS_CORE_IMAGE:-blocktics/core:2.0.0}
+    ports:
+      - "${APP_PORT:-8081}:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      # Propia de cada proyecto: en localhost, dos portales con la misma cookie se cierran la sesión entre sí
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-BT_SID_MI_PROYECTO}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-blocktics}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-blocktics}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en docker/.env}
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+      # src/static (escrito a mano) y deploy/static (frontend compilado) se sirven bajo la misma dirección
+      SPRING_WEB_RESOURCES_STATIC_LOCATIONS: "classpath:/META-INF/resources/,classpath:/resources/,classpath:/static/,classpath:/public/,file:/app/static/,file:/app/static-build/"
+      # Firma de los JWT: obligatoria en producción
+      JWT_PRIVATE_KEY_PATH: /app/secrets/jwt-private.pem
+      JWT_ACTIVE_KID: ${JWT_ACTIVE_KID:-principal}
+      JWT_ISSUER: ${JWT_ISSUER:-mi-proyecto}
+      BLOCKTICS_BOOTSTRAP_SEED_DEV_DATA: "false"
+      # Clave que oculta las IP guardadas por chat y feedback (openssl rand -base64 32). Sin ella se genera una en Redis
+      BLOCKTICS_IP_HASH_KEY: ${BLOCKTICS_IP_HASH_KEY:-}
+      BLOCKTICS_INITIALIZER_HEADLESS: ${BLOCKTICS_INITIALIZER_HEADLESS:-true}
+      BLOCKTICS_INITIALIZER_DIR: /app/initializer
+      BLOCKTICS_INITIALIZER_DOMAIN: ${BLOCKTICS_INITIALIZER_DOMAIN}
+      BLOCKTICS_INITIALIZER_ADMIN_USERNAME: ${BLOCKTICS_INITIALIZER_ADMIN_USERNAME:-admin}
+      BLOCKTICS_INITIALIZER_ADMIN_EMAIL: ${BLOCKTICS_INITIALIZER_ADMIN_EMAIL}
+      BLOCKTICS_INITIALIZER_ADMIN_PASSWORD: ${BLOCKTICS_INITIALIZER_ADMIN_PASSWORD:?define BLOCKTICS_INITIALIZER_ADMIN_PASSWORD en docker/.env}
+      # Almacenamiento unificado de documentos, imágenes y videos en SeaweedFS (ADR-0059)
+      BLOCKTICS_MEDIA_STORAGE: ${BLOCKTICS_MEDIA_STORAGE:-s3}
+      BLOCKTICS_MEDIA_S3_ENDPOINT: ${BLOCKTICS_MEDIA_S3_ENDPOINT:-http://seaweedfs:8333}
+      BLOCKTICS_MEDIA_S3_BUCKET: ${BLOCKTICS_MEDIA_S3_BUCKET:-blocktics-media}
+      BLOCKTICS_MEDIA_S3_ACCESS_KEY: ${BLOCKTICS_MEDIA_S3_ACCESS_KEY:-blocktics-media}
+      BLOCKTICS_MEDIA_S3_SECRET_KEY_FILE: /app/secrets/media-s3-secret-key
+    volumes:
+      # Fuentes
+      - ../src/initializer:/app/initializer:ro
+      - ../src/static:/app/static:ro
+      - ../src/config:/app/config:ro
+      # Compilados
+      - ../deploy/plugins:/app/plugins
+      - ../deploy/extensions:/app/extensions:ro
+      - ../deploy/static:/app/static-build:ro
+      - ./secrets:/app/secrets:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_started
+    restart: unless-stopped
+
+  # Crea las claves de docker/secrets/ y las carpetas de deploy/ la primera vez; no se enciende con "up"
+  secrets:
+    image: ${BLOCKTICS_CORE_IMAGE:-blocktics/core:2.0.0}
+    profiles: [setup]
+    user: root
+    network_mode: none
+    entrypoint: ["sh", "/scripts/create-secrets.sh"]
+    environment:
+      MEDIA_ACCESS_KEY: ${BLOCKTICS_MEDIA_S3_ACCESS_KEY:-blocktics-media}
+    volumes:
+      - ../scripts:/scripts:ro
+      - ./secrets:/secrets
+      - ../deploy:/deploy
+
+volumes:
+  postgres_data:
+  redis_data:
+  media_s3_data:

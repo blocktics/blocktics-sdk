@@ -1,0 +1,18 @@
+{
+  "blueprintId": "consultorio",
+  "siteName": "Mi Consultorio",
+  "organizationName": "Mi Consultorio",
+  "domain": "consultorio.local",
+  "description": "Portal y gestión de servicios de salud",
+  "locale": "es-CO",
+  "timezone": "America/Bogota",
+  "loadDemoData": false,
+  "apps": [
+    "cms",
+    "workflows"
+  ],
+  "attributes": {
+    "sector": "salud",
+    "brandName": "Mi Consultorio"
+  }
+}

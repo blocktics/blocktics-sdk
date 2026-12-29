@@ -1,0 +1,18 @@
+{
+  "blueprintId": "mi-proyecto",
+  "siteName": "Mi Proyecto",
+  "organizationName": "Mi Proyecto",
+  "domain": "mi-proyecto.local",
+  "description": "Portal de Mi Proyecto",
+  "locale": "es-CO",
+  "timezone": "America/Bogota",
+  "loadDemoData": false,
+  "apps": [
+    "cms",
+    "workflows"
+  ],
+  "attributes": {
+    "sector": "general",
+    "brandName": "Mi Proyecto"
+  }
+}

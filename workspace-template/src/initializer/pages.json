@@ -1,0 +1,21 @@
+[
+  {
+    "slug": "inicio",
+    "title": "Inicio",
+    "description": "Página de inicio",
+    "isPublic": true,
+    "orderIndex": 1,
+    "sections": [
+      {
+        "id": "sec-bienvenida",
+        "name": "Bienvenida",
+        "width": "full",
+        "contentWidth": "wide",
+        "columns": "100",
+        "paddingY": "lg",
+        "cardChrome": "transparent",
+        "slots": [[{ "type": "content", "contentSlug": "bienvenida" }]]
+      }
+    ]
+  }
+]

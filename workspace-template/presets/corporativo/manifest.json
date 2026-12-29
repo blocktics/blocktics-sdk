@@ -1,0 +1,18 @@
+{
+  "blueprintId": "corporativo",
+  "siteName": "Mi Empresa",
+  "organizationName": "Mi Empresa",
+  "domain": "empresa.local",
+  "description": "Portal corporativo y gestión de operaciones",
+  "locale": "es-CO",
+  "timezone": "America/Bogota",
+  "loadDemoData": false,
+  "apps": [
+    "cms",
+    "workflows"
+  ],
+  "attributes": {
+    "sector": "corporativo",
+    "brandName": "Mi Empresa"
+  }
+}

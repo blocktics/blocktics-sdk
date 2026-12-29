@@ -1,0 +1,18 @@
+{
+  "blueprintId": "academia",
+  "siteName": "Mi Academia",
+  "organizationName": "Mi Academia",
+  "domain": "academia.local",
+  "description": "Plataforma académica y de gestión formativa",
+  "locale": "es-CO",
+  "timezone": "America/Bogota",
+  "loadDemoData": false,
+  "apps": [
+    "cms",
+    "workflows"
+  ],
+  "attributes": {
+    "sector": "educacion",
+    "brandName": "Mi Academia"
+  }
+}
