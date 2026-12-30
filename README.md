@@ -41,7 +41,14 @@ bash scripts/check-template.sh   # compila un plugin de ejemplo con la plantilla
 
 Las referencias `ADR-00XX` del código son decisiones de arquitectura documentadas en el repositorio del core.
 
+## Participar
+
+[Cómo contribuir](CONTRIBUTING.md) e [informar una vulnerabilidad](SECURITY.md), siempre en privado.
+
 ## Licencia
 
 [Apache 2.0](LICENSE). Tus plugins y proyectos pueden tener la licencia que elijas, también cerrada. El core tiene su propia
 licencia, LGPL v3 o posterior.
+
+La licencia no concede derechos sobre el nombre ni el logotipo de BlockTics:
+[qué puedes hacer con ellos](https://github.com/blocktics/blocktics/blob/main/TRADEMARK.md).
