@@ -47,6 +47,20 @@ imagen_postgres() { docker inspect "$("${C[@]}" ps -aq postgres | sed -n 1p)" --
 # sql <base>: ejecuta lo que llega por la entrada
 sql() { "${C[@]}" exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$1" -v ON_ERROR_STOP=1 -Atq' - "$1" | tr -d '\r'; }
 base() { "${C[@]}" exec -T postgres sh -c 'printf %s "$POSTGRES_DB"' < /dev/null; }
+esperar_base() { # en una base recién creada, PostgreSQL se reinicia una vez antes de atender por la red
+  local i
+  for i in $(seq 1 60); do
+    "${C[@]}" exec -T postgres sh -c 'pg_isready -q -h 127.0.0.1 -U "$POSTGRES_USER"' < /dev/null 2>/dev/null && return 0
+    sleep 2
+  done
+  falla "la base de datos no respondió"
+}
+# Otras bases del mismo servidor, propias de algún módulo; no cuentan las temporales de estos comandos
+otras_bases() {
+  echo "SELECT datname FROM pg_database WHERE NOT datistemplate AND datname NOT IN ('postgres', current_database())
+    AND datname !~ '(_antes_[0-9]{14}|_verifica|_nueva)\$' ORDER BY 1" | sql "$(base)"
+}
+tablas() { echo "SELECT count(*) || ' tablas' FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'" | sql "$1"; }
 crear_base() { printf 'DROP DATABASE IF EXISTS "%s";\nCREATE DATABASE "%s";\n' "$1" "$1" | sql postgres 2>/dev/null; }
 borrar_base() { printf 'DROP DATABASE IF EXISTS "%s" WITH (FORCE);\n' "$1" | sql postgres 2>/dev/null; }
 cargar_base() { # <base> < base.dump

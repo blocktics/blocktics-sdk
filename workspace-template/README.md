@@ -65,7 +65,7 @@ Los tres comandos solo necesitan Docker y Bash; en Windows, ejecútalos desde Gi
 
 | Qué | Dónde está | ¿Se respalda? |
 |---|---|---|
-| Base de datos | volumen `postgres_data` | Sí |
+| Base de datos, y otras que crees en el mismo servidor | volumen `postgres_data` | Sí |
 | Imágenes y documentos | volumen `media_s3_data` | Sí |
 | Configuración y claves | `docker/.env`, `docker/secrets/` | Sí |
 | Módulos compilados y los instalados desde el panel | `deploy/` | Sí |

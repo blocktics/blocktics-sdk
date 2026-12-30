@@ -34,6 +34,9 @@ crear() {
   pg=$(imagen_postgres); b=$(base)
 
   "${C[@]}" exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' < /dev/null > "$TMP/base.dump"
+  for x in $(otras_bases); do
+    "${C[@]}" exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$1" -Fc' - "$x" < /dev/null > "$TMP/base-$x.dump"
+  done
   for v in $(volumenes); do
     x=$(volumen "$v")
     docker volume inspect "$x" >/dev/null 2>&1 || falla "no existe el volumen $x"
@@ -53,6 +56,14 @@ crear() {
   crear_base "$PRUEBA"; cargar_base "$PRUEBA" < "$TMP/base.dump"
   contenido "$PRUEBA" > "$TMP/contenido.txt"
   borrar_base "$PRUEBA"; PRUEBA=''
+  for f in "$TMP"/base-*.dump; do
+    [ -f "$f" ] || continue
+    x=$(basename "$f" .dump); x=${x#base-}; PRUEBA="${x}_verifica"
+    crear_base "$PRUEBA"; cargar_base "$PRUEBA" < "$f"
+    tablas "$PRUEBA" > "$TMP/contenido-$x.txt"
+    borrar_base "$PRUEBA"; PRUEBA=''
+    echo "Otra base: $x ($(cat "$TMP/contenido-$x.txt"))"
+  done
   for f in "$TMP"/*.tgz; do gzip -t "$f"; done
   (cd "$TMP" && sha256sum -- * > SUMAS.sha256)
   mv "$TMP" "docker/backups/$nombre"; TMP=''

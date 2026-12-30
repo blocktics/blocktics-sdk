@@ -11,17 +11,17 @@ set -euo pipefail
 # shellcheck source=comun.sh
 . "$(dirname "${BASH_SOURCE[0]}")/comun.sh"
 
-NUEVA=''; ENCENDER=''
+NUEVAS=(); ENCENDER=''
 limpiar() {
-  local r=$?
+  local r=$? n
   trap - EXIT
-  [ -z "$NUEVA" ] || borrar_base "$NUEVA" || true
+  for n in ${NUEVAS[@]+"${NUEVAS[@]}"}; do borrar_base "$n" || true; done
   if [ -n "$ENCENDER" ]; then "${C[@]}" up -d >/dev/null 2>&1 || true; fi
   exit "$r"
 }
 
 main() {
-  local o=${1:-} b vieja v x f r imagen actual tenia=''
+  local o=${1:-} b fecha n v x f r imagen actual cambio='' viejas='' bases=() tenia=''
   [ -n "$o" ] && [ -f "$o/SUMAS.sha256" ] || { sed -n '2,10p' "${BASH_SOURCE[0]}"; exit 1; }
   o=$(cd "$o" && pwd)
   (cd "$o" && sha256sum -c --quiet SUMAS.sha256) || falla "el respaldo está dañado"
@@ -45,12 +45,20 @@ main() {
 
   paso "Preparar la base de datos"
   "${C[@]}" up -d --wait postgres redis
+  esperar_base
   b=$(base)
-  [ "$(echo "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'" | sql "$b")" = 0 ] || tenia=1
+  # ¿Ya hay un proyecto instalado? Contar tablas no sirve: PostGIS crea las suyas
+  [ "$(echo "SELECT count(to_regclass('public.users'))" | sql "$b")" = 0 ] || tenia=1
   # Se carga aparte: si algo falla, el proyecto sigue como estaba
-  NUEVA="${b}_nueva"
-  crear_base "$NUEVA"; cargar_base "$NUEVA" < "$o/base.dump"
-  [ "$(contenido "$NUEVA")" = "$(cat "$o/contenido.txt")" ] || falla "la base cargada no coincide con el respaldo"
+  NUEVAS=("${b}_nueva"); bases=("$b")
+  crear_base "${b}_nueva"; cargar_base "${b}_nueva" < "$o/base.dump"
+  [ "$(contenido "${b}_nueva")" = "$(cat "$o/contenido.txt")" ] || falla "la base cargada no coincide con el respaldo"
+  for x in "$o"/base-*.dump; do
+    [ -f "$x" ] || continue
+    n=$(basename "$x" .dump); n=${n#base-}; NUEVAS+=("${n}_nueva"); bases+=("$n")
+    crear_base "${n}_nueva"; cargar_base "${n}_nueva" < "$x"
+    [ "$(tablas "${n}_nueva")" = "$(cat "$o/contenido-$n.txt")" ] || falla "la base $n no coincide con el respaldo"
+  done
 
   ENCENDER=1
   "${C[@]}" stop app >/dev/null 2>&1
@@ -60,16 +68,22 @@ main() {
   fi
 
   paso "Cambiar la base de datos"
-  vieja="${b}_antes_$(date +%Y%m%d%H%M%S)"
+  fecha=$(date +%Y%m%d%H%M%S)
+  for n in "${bases[@]}"; do
+    if [ "$(echo "SELECT count(*) FROM pg_database WHERE datname = '$n'" | sql postgres)" = 1 ]; then
+      cambio+="ALTER DATABASE \"$n\" RENAME TO \"${n}_antes_$fecha\";"; viejas+=" ${n}_antes_$fecha"
+    fi
+    cambio+="ALTER DATABASE \"${n}_nueva\" RENAME TO \"$n\";"
+  done
+  # Todas a la vez o ninguna
   sql postgres >/dev/null <<SQL
-SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE datname IN ('$b', '$NUEVA');
+SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE backend_type = 'client backend' AND pid <> pg_backend_pid();
 BEGIN;
-ALTER DATABASE "$b" RENAME TO "$vieja";
-ALTER DATABASE "$NUEVA" RENAME TO "$b";
+$cambio
 COMMIT;
 SQL
-  NUEVA=''
-  [ -n "$tenia" ] || borrar_base "$vieja"
+  NUEVAS=()
+  if [ -z "$tenia" ]; then for n in $viejas; do borrar_base "$n"; done; fi
 
   paso "Restaurar los archivos"
   "${C[@]}" stop >/dev/null 2>&1
@@ -98,6 +112,6 @@ SQL
   ENCENDER=''
   app_sana || falla "la aplicación no arrancó. Mira por qué: ${C[*]} logs --tail 100 app"
   echo "Restaurado: $(contenido "$b")"
-  if [ -n "$tenia" ]; then echo "La base anterior quedó como $vieja; bórrala cuando todo esté comprobado."; fi
+  if [ -n "$tenia" ]; then echo "La base anterior quedó como$viejas; bórrala cuando todo esté comprobado."; fi
 }
 main "$@"
