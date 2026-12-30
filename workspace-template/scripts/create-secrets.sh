@@ -33,6 +33,8 @@ mkdir -p "$DEPLOY/plugins/enabled" "$DEPLOY/plugins/disabled" "$DEPLOY/plugins/p
 chown -R blocktics:blocktics "$DEPLOY/plugins" 2>/dev/null || true
 chmod -R a+rX "$DEPLOY" 2>/dev/null || true
 
+# La carpeta se puede recorrer; cada clave solo la lee su usuario
+chmod 755 "$DIR" 2>/dev/null || true
 # La aplicación corre con un usuario sin privilegios y debe poder leerlas
 chown blocktics:blocktics "$DIR"/jwt-private.pem "$DIR"/media-s3-secret-key 2>/dev/null || true
 # SeaweedFS lee su configuración con su propio usuario (seaweed, 1000 en la imagen oficial)

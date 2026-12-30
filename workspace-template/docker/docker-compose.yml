@@ -1,11 +1,22 @@
 # Uso, desde la raíz del proyecto:
 #   docker compose -f docker/docker-compose.yml --profile setup run --rm secrets   # una sola vez
 #   docker compose -f docker/docker-compose.yml up -d
+# Respaldar, restaurar y desplegar: scripts/respaldar.sh, scripts/restaurar.sh y scripts/desplegar.sh
 name: ${PROJECT_NAME:-mi-proyecto}
+
+# Sin límite, los registros de los contenedores crecen hasta llenar el disco
+x-registros: &registros
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
 
 services:
   postgres:
     image: postgres:17-alpine
+    restart: unless-stopped
+    mem_limit: ${POSTGRES_MEMORY:-512m}
+    logging: *registros
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-blocktics}
       POSTGRES_USER: ${POSTGRES_USER:-blocktics}
@@ -20,6 +31,9 @@ services:
 
   redis:
     image: redis:8-alpine
+    restart: unless-stopped
+    mem_limit: ${REDIS_MEMORY:-256m}
+    logging: *registros
     command: redis-server --appendonly yes
     volumes:
       - redis_data:/data
@@ -35,15 +49,22 @@ services:
     image: chrislusf/seaweedfs:4.58
     command: server -dir=/data -ip=seaweedfs -ip.bind=0.0.0.0 -master.volumeSizeLimitMB=1024 -s3 -s3.config=/etc/seaweedfs/s3.json
     restart: unless-stopped
+    mem_limit: ${MEDIA_MEMORY:-512m}
+    logging: *registros
     volumes:
       - media_s3_data:/data
       - ./secrets/seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
 
   app:
-    image: ${BLOCKTICS_CORE_IMAGE:-blocktics/core:2.0.0}
+    image: ${BLOCKTICS_CORE_IMAGE:-ghcr.io/blocktics/core:2.0.0}
+    mem_limit: ${APP_MEMORY:-1536m}
+    logging: *registros
+    # Solo desde este equipo: en un servidor, a internet sale el proxy HTTPS. Docker se salta el firewall, por eso va aquí
     ports:
-      - "${APP_PORT:-8081}:8081"
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8081}:8081"
     environment:
+      # La memoria de Java sale del límite del contenedor
+      JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError}
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
       # Propia de cada proyecto: en localhost, dos portales con la misma cookie se cierran la sesión entre sí
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-BT_SID_MI_PROYECTO}
@@ -94,7 +115,7 @@ services:
 
   # Crea las claves de docker/secrets/ y las carpetas de deploy/ la primera vez; no se enciende con "up"
   secrets:
-    image: ${BLOCKTICS_CORE_IMAGE:-blocktics/core:2.0.0}
+    image: ${BLOCKTICS_CORE_IMAGE:-ghcr.io/blocktics/core:2.0.0}
     profiles: [setup]
     user: root
     network_mode: none
@@ -106,7 +127,8 @@ services:
       - ./secrets:/secrets
       - ../deploy:/deploy
 
+# Lo único que no se puede volver a crear: postgres_data, media_s3_data, docker/.env y docker/secrets/
 volumes:
-  postgres_data:
-  redis_data:
-  media_s3_data:
+  postgres_data:   # base de datos (se respalda)
+  media_s3_data:   # imágenes y documentos (se respalda)
+  redis_data:      # sesiones y caché (no se respalda)

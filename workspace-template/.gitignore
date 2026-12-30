@@ -5,6 +5,7 @@
 .env
 /docker/secrets/
 /docker/backups/
+/docker/respaldo/
 
 # Gradle y Node
 .gradle/
