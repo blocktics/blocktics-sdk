@@ -1,0 +1,19 @@
+{
+  "id": "ejemplo-admin-web",
+  "name": "Ejemplo: administración",
+  "version": "@version@",
+  "coreVersionRange": ">=2.0.0 <3.0.0",
+  "category": "utilidades",
+  "vendor": "Tu nombre o empresa",
+  "description": "Pantalla de administración de Ejemplo.",
+  "moduleType": "admin-web",
+  "configClass": "plugins.ejemplo.admin.EjemploAdminConfig",
+  "requires": [
+    "ejemplo-api@>=1.0.0",
+    "ejemplo-service@>=1.0.0"
+  ],
+  "permissions": [
+    "ejemplo:items:read",
+    "ejemplo:items:manage"
+  ]
+}

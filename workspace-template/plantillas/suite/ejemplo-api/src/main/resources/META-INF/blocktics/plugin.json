@@ -1,0 +1,12 @@
+{
+  "id": "ejemplo-api",
+  "name": "Ejemplo: contratos",
+  "version": "@version@",
+  "coreVersionRange": ">=2.0.0 <3.0.0",
+  "category": "utilidades",
+  "vendor": "Tu nombre o empresa",
+  "description": "Interfaces y datos que comparten los módulos de Ejemplo.",
+  "moduleType": "api",
+  "requires": [],
+  "permissions": []
+}

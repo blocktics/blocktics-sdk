@@ -28,12 +28,13 @@ versiona. Detalle en el [estándar de proyectos](https://github.com/blocktics/bl
 ```text
 src/initializer/   sitio, páginas y contenidos iniciales (JSON)
 src/plugins/       módulos Java; cada carpeta con build.gradle.kts se compila sola
+plantillas/        modelos de plugin que copia scripts/crear-plugin.sh
 src/frontend/      Client Extensions con build propio (Vite, Svelte…); compilan hacia deploy/static/extensions/
 src/static/        logos, imágenes y JavaScript escrito a mano
 src/config/        application-*.yml opcionales
 deploy/            generado: plugins/, extensions/, static/
 docker/            docker-compose.yml, .env, secrets/, backups/
-scripts/           respaldar.sh, restaurar.sh, desplegar.sh
+scripts/           crear-plugin.sh, respaldar.sh, restaurar.sh, desplegar.sh
 ```
 
 1. Copia el contenido de `workspace-template/` a la carpeta de tu proyecto, fuera de este repositorio.
@@ -45,7 +46,7 @@ scripts/           respaldar.sh, restaurar.sh, desplegar.sh
    ```bash
    docker compose -f docker/docker-compose.yml --profile setup run --rm secrets
    ```
-5. Si el proyecto tiene plugins propios, compílalos. `copyPlugins` es el destino normal; `copyExtensions` es solo para JAR que
+5. Si el proyecto tiene plugins propios ([cómo crear uno](#crear-un-plugin)), compílalos. `copyPlugins` es el destino normal; `copyExtensions` es solo para JAR que
    deban ir en el classpath del core (por ejemplo, con entidades JPA). No copies el mismo JAR a los dos:
    ```bash
    ./gradlew copyPlugins
@@ -58,6 +59,29 @@ scripts/           respaldar.sh, restaurar.sh, desplegar.sh
 Al arrancar por primera vez con `BLOCKTICS_INITIALIZER_HEADLESS=true`, BlockTics crea la instancia, el usuario `SUPER_ADMIN`, habilita las apps indicadas en `manifest.json` y ejecuta los `SiteInitializerHandler` del proyecto de forma idempotente.
 
 > `deploy/plugins/` también guarda lo que se instala desde el Marketplace del panel: respáldala antes de borrarla.
+
+### Crear un plugin
+
+```bash
+bash scripts/crear-plugin.sh aplicacion notas
+```
+
+| Forma | Cuándo | Qué crea |
+|---|---|---|
+| `aplicacion` | Un tema pequeño, en un solo JAR | Tabla, permisos, menú, pantalla de administración y widget |
+| `componente` | Solo un widget para las páginas | El widget y sus campos |
+| `suite` | Un tema grande, en varios JAR que se actualizan por separado | `-api` (contratos), `-service` (datos y reglas) y `-admin-web` (pantalla) |
+
+El resultado ya compila y se puede activar: cámbialo a tu gusto. El nombre va en minúsculas y sin guiones, porque se usa en
+paquetes, tablas, rutas y permisos.
+
+Para ponerlo en marcha sin reiniciar, compila con `./gradlew build` y sube el JAR de `src/plugins/<nombre>/build/libs/` en
+**Apps → Subir App (.jar)**. En una suite, primero `-api`, luego `-service` y después el resto.
+
+Al publicar una versión nueva, cambia `version` en su `build.gradle.kts`: `plugin.json` la toma de ahí. En `aplicacion` y
+`-service`, cambia también la de `*App.java`; una prueba avisa si no coinciden.
+
+> Un JAR tiene acceso a todo el servidor, aunque declare pocos permisos. Activa solo los que conozcas.
 
 ## 3. Respaldar, restaurar y desplegar
 

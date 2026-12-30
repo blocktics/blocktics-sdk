@@ -21,5 +21,5 @@ jobs:
           cache: gradle
       - name: Compilar y probar el SDK
         run: sh ./gradlew build --no-daemon
-      - name: Compilar un plugin con la plantilla
+      - name: Compilar un plugin de cada plantilla
         run: bash scripts/check-template.sh

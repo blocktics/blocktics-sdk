@@ -1,0 +1,17 @@
+{
+  "id": "ejemplo",
+  "name": "Ejemplo",
+  "version": "@version@",
+  "coreVersionRange": ">=2.0.0 <3.0.0",
+  "category": "utilidades",
+  "vendor": "Tu nombre o empresa",
+  "description": "Lista de elementos con pantalla de administración y widget.",
+  "moduleType": "app",
+  "configClass": "plugins.ejemplo.EjemploConfig",
+  "tablePrefix": "bt_ejemplo_",
+  "requires": [],
+  "permissions": [
+    "ejemplo:items:read",
+    "ejemplo:items:manage"
+  ]
+}

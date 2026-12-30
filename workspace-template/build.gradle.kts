@@ -52,8 +52,24 @@ subprojects {
         "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
     }
 
+    tasks.withType<JavaCompile>().configureEach {
+        // Sin esto, en Windows los acentos se compilan mal y Spring no conoce los nombres de los parámetros
+        options.encoding = "UTF-8"
+        options.compilerArgs.add("-parameters")
+    }
+
     tasks.withType<Test>().configureEach {
         useJUnitPlatform()
+    }
+
+    // En plugin.json, "@version@" toma la versión del build.gradle.kts del plugin
+    tasks.named<ProcessResources>("processResources") {
+        val pluginVersion = project.version.toString()
+        inputs.property("pluginVersion", pluginVersion)
+        filteringCharset = "UTF-8"
+        filesMatching("META-INF/blocktics/plugin.json") {
+            filter { it.replace("@version@", pluginVersion) }
+        }
     }
 
     // Cabeceras PF4J estándar para hot-deploy (ADR-0061)

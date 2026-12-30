@@ -6,6 +6,8 @@ import java.util.Locale;
  * Tipos oficiales de módulos desplegables en BlockTics (ADR-0061).
  */
 public enum PluginModuleType {
+    /** Aplicación completa en un solo JAR: datos, pantallas, permisos y widgets de un dominio pequeño. */
+    APP("app"),
     /** Contratos públicos: interfaces *Service, DTOs record, eventos, permisos y SPIs. */
     API("api"),
     /** Persistencia (JdbcClient / Spring Data JDBC + Flyway), lógica de negocio y validadores. */
@@ -22,7 +24,7 @@ public enum PluginModuleType {
     CONNECTOR("connector"),
     /** Inicializador declarativo de sitios / blueprints. */
     SITE_INITIALIZER("site-initializer"),
-    /** Plugin monolítico legacy anterior a ADR-0061 (compatibilidad hacia atrás). */
+    /** JAR sin {@code moduleType}, anterior a ADR-0061 (compatibilidad hacia atrás). Los nuevos usan {@link #APP}. */
     LEGACY_APP("legacy-app");
 
     private final String code;

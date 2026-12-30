@@ -10,6 +10,7 @@ class PluginModuleTypeTest {
 
     @Test
     void resolvesOfficialModuleTypesCaseInsensitively() {
+        assertEquals(PluginModuleType.APP, PluginModuleType.fromCode("app"));
         assertEquals(PluginModuleType.API, PluginModuleType.fromCode("api"));
         assertEquals(PluginModuleType.SERVICE, PluginModuleType.fromCode("SERVICE"));
         assertEquals(PluginModuleType.REST, PluginModuleType.fromCode("rest"));

@@ -1,0 +1,13 @@
+{
+  "id": "ejemplo",
+  "name": "Ejemplo",
+  "version": "@version@",
+  "coreVersionRange": ">=2.0.0 <3.0.0",
+  "category": "utilidades",
+  "vendor": "Tu nombre o empresa",
+  "description": "Widget de aviso para las páginas.",
+  "moduleType": "widget-web",
+  "configClass": "plugins.ejemplo.EjemploConfig",
+  "requires": [],
+  "permissions": []
+}

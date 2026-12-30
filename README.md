@@ -30,13 +30,14 @@ Mientras la versión que necesitas no esté publicada, instálala en tu equipo (
 ./gradlew publishToMavenLocal -PreleaseVersion=2.0.0
 ```
 
-Para empezar un proyecto, copia `workspace-template/` y sigue su [README](workspace-template/README.md).
+Para empezar un proyecto, copia `workspace-template/` y sigue su [README](workspace-template/README.md). Trae plantillas de
+plugin: aplicación, componente y suite.
 
 ## Desarrollarlo
 
 ```bash
 ./gradlew build                  # compila y ejecuta las pruebas
-bash scripts/check-template.sh   # compila un plugin de ejemplo con la plantilla
+bash scripts/check-template.sh   # compila un plugin de cada plantilla
 ```
 
 Las referencias `ADR-00XX` del código son decisiones de arquitectura documentadas en el repositorio del core.
