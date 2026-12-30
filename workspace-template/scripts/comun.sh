@@ -30,11 +30,9 @@ candado() {
   export CON_CANDADO=1
 }
 
-# Nombre real de un volumen del compose
+# Nombre real de un volumen del compose, también si el proyecto le puso otro
 volumen() {
-  local v
-  v=$(docker volume ls -q --filter "label=com.docker.compose.project=$P" --filter "label=com.docker.compose.volume=$1" | sed -n 1p | tr -d '\r')
-  echo "${v:-${P}_$1}"
+  "${C[@]}" config | tr -d '\r' | awk -v v="  $1:" '/^[^ ]/{s=$1} s=="volumes:" && $0==v {f=1; next} f && /^    name: /{print $2; f=0}'
 }
 volumenes() {
   local v

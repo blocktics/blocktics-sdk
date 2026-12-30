@@ -21,7 +21,7 @@ empaquetar() {
     else
       find src docker scripts -type f -not -path '*/node_modules/*' -not -path '*/build/*' -not -path '*/.gradle/*'
     fi
-    find deploy -type f -not -path "$LISTA"
+    find deploy/plugins deploy/extensions deploy/static -type f 2>/dev/null || true
   } | grep -vE '^docker/(secrets|backups|respaldo)/|(^|/)\.env$' | sort -u | while IFS= read -r f; do [ ! -f "$f" ] || printf '%s\n' "$f"; done > "$lista"
   cp "$lista" "$LISTA"; echo "$LISTA" >> "$lista"
   tar czf "$destino" --mode='u+rwX,go+rX,go-w' -T "$lista"; rm -f "$lista"
