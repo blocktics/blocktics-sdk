@@ -19,7 +19,7 @@ sudo bash scripts/produccion/instalar.sh
 - **Avisos:** en `docker/.env`, `VIGILAR_AVISO_URL` y `RESPALDO_AVISO_URL`, cada uno con su dirección. Un servicio externo
   como healthchecks.io avisa también si deja de recibir noticias, es decir, si se cae el servidor entero.
 - **Recursos:** los límites de memoria y procesador están en `docker/.env`. El disco es común a todo el servidor: Docker
-  no lo reparte. `vigilar.sh` avisa si el proyecto pasa de `DISCO_MB_MAXIMO` o si quedan menos de 3 GB libres; no borra nada.
+  no lo reparte. `vigilar.sh` avisa si datos, módulos y respaldos pasan de `DISCO_MB_MAXIMO` o si quedan menos de 3 GB libres; no borra nada.
 - **Detener el proyecto a propósito:** al reiniciar el servidor volverá a encender. Para evitarlo,
   `sudo bash scripts/produccion/instalar.sh quitar`.
 - **Ver qué pasó:** `journalctl -u arranque-<proyecto>`, `vigilar-<proyecto>` o `respaldo-<proyecto>`.

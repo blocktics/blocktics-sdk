@@ -41,13 +41,14 @@ volumenes() {
   done
 }
 
-# Lo que ocupa el proyecto en MB, una línea por parte: su carpeta (código, módulos y respaldos) y cada volumen
+# Lo que ocupa el proyecto en MB, una línea por parte: respaldos, módulos instalados y cada volumen.
+# El código no cuenta: no crece solo, y recorrer sus dependencias tarda minutos
 ocupado() {
   local v x d m
-  m=$(du -sm docker/backups 2>/dev/null | cut -f1) || true; m=${m:-0}
-  echo "$m respaldos"
-  d=$(du -sm . 2>/dev/null | cut -f1) || true
-  echo "$(( ${d:-0} > m ? ${d:-0} - m : 0 )) carpeta"
+  m=$(du -sm docker/backups 2>/dev/null | cut -f1) || true
+  echo "${m:-0} respaldos"
+  m=$(du -sm deploy 2>/dev/null | cut -f1) || true
+  echo "${m:-0} módulos"
   for v in $("${C[@]}" config --volumes | tr -d '\r' | sort); do
     x=$(volumen "$v")
     d=$(docker volume inspect "$x" --format '{{.Mountpoint}}' 2>/dev/null | tr -d '\r') || continue
