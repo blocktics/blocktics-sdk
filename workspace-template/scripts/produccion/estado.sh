@@ -27,4 +27,8 @@ if [ -n "$u" ]; then echo "$u ($(cat "$u/contenido.txt"), hace $(( ($(date +%s) 
 else echo "NINGUNO: bash scripts/respaldar.sh"; fi
 
 paso "Disco"
-df -h . | awk 'NR==2{print $4 " libres de " $2 " (" $5 " usado)"}'
+df -h . | awk 'NR==2{print "Servidor: " $4 " libres de " $2 " (" $5 " usado)"}'
+ocupado | awk '{s+=$1; d=d "  " $2 ": " $1 " MB\n"} END{printf "Este proyecto: %d MB\n%s", s, d}'
+
+paso "Memoria y procesador"
+docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}' $("${C[@]}" ps -q)
