@@ -42,6 +42,11 @@ flock -u 9
 
 libre=$(df -Pm . | awk 'NR==2{print $4}')
 [ "$libre" -ge "${MB_MINIMOS:-3000}" ] || mal+=("disco: solo quedan $libre MB")
+maximo=$(valor DISCO_MB_MAXIMO); maximo=${maximo:-10240}
+if [ "$maximo" -gt 0 ]; then
+  usado=$(ocupado | awk '{s+=$1} END{print s+0}')
+  [ "$usado" -le "$maximo" ] || mal+=("disco: el proyecto ocupa $usado MB y su máximo es $maximo (detalle: estado.sh)")
+fi
 
 if [ ${#mal[@]} = 0 ]; then avisar; echo "$P bien"; exit 0; fi
 printf 'PROBLEMA en %s: %s\n' "$P" "$(IFS=';'; echo "${mal[*]}")" >&2

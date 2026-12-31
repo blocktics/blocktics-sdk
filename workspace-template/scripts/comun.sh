@@ -41,6 +41,23 @@ volumenes() {
   done
 }
 
+# Lo que ocupa el proyecto en MB, una línea por parte: su carpeta (código, módulos y respaldos) y cada volumen
+ocupado() {
+  local v x d m
+  m=$(du -sm docker/backups 2>/dev/null | cut -f1) || true; m=${m:-0}
+  echo "$m respaldos"
+  d=$(du -sm . 2>/dev/null | cut -f1) || true
+  echo "$(( ${d:-0} > m ? ${d:-0} - m : 0 )) carpeta"
+  for v in $("${C[@]}" config --volumes | tr -d '\r' | sort); do
+    x=$(volumen "$v")
+    d=$(docker volume inspect "$x" --format '{{.Mountpoint}}' 2>/dev/null | tr -d '\r') || continue
+    # En Docker Desktop, o sin ser root, la carpeta del volumen no se ve desde aquí
+    if [ -r "$d" ]; then m=$(du -sm "$d" | cut -f1)
+    else m=$(docker run --rm --network none --entrypoint du -v "$x:/d:ro" "$(imagen_postgres)" -sm /d < /dev/null | cut -f1); fi
+    echo "$m $v"
+  done
+}
+
 # Imagen de BlockTics según el compose (config --images mezcla las de sus dependencias)
 imagen_app() { "${C[@]}" config | tr -d '\r' | awk '/^  [^ ]/{s=$1} s=="app:" && /^    image: / && !v {print $2; v=1}'; }
 imagen_postgres() { docker inspect "$("${C[@]}" ps -aq postgres | sed -n 1p)" --format '{{.Config.Image}}' | tr -d '\r'; }
